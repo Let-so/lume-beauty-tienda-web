@@ -72,11 +72,13 @@ guardarlo sin nada y completarlo después.
 
 ### ¿Dónde aparece después de guardarlo?
 
-**En la portada no, salvo que lo pidas.** La portada muestra solo la sección
-**PRODUCTOS DESTACADOS**, que es una selección corta. Un producto recién
-cargado entra sin esa marca.
+**En la portada, en «Recién llegados».** Esa sección se arma sola con los
+últimos ocho productos que cargaste: no hay que marcar nada.
 
-Igual está en la tienda desde el momento en que lo guardás publicado. Se ve en:
+**PRODUCTOS DESTACADOS** es otra cosa: es tu selección, la elegis vos
+producto por producto, y no cambia porque cargues cosas nuevas.
+
+Además se ve en:
 
 - **SHOP → Ver todos los productos**
 - la **categoría** que le hayas puesto

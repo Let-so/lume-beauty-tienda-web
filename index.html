@@ -64,6 +64,9 @@ input::placeholder{color:#6f5650;letter-spacing:0.12em}
       <dc-import name="Benefits" bn="{{ benefits }}" hint-size="100%,110px"></dc-import>
       <dc-import name="CategoryBanners" c="{{ categories }}" hint-size="100%,170px"></dc-import>
       <dc-import name="FeaturedProducts" fp="{{ featured }}" hint-size="100%,440px"></dc-import>
+      <sc-if value="{{ hayNovedades }}" hint-placeholder-val="{{ true }}">
+        <dc-import name="FeaturedProducts" fp="{{ novedades }}" hint-size="100%,440px"></dc-import>
+      </sc-if>
       <dc-import name="BrandStrip" br="{{ brandStrip }}" hint-size="100%,220px"></dc-import>
 
       <section data-screen-label="Garantía" style="padding:clamp(42px,5vw,72px) clamp(18px,2.5vw,38px);border-top:1px solid #e3d4ca;display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px">
@@ -586,12 +589,37 @@ class Component extends DCLogic {
       gridStyle: { display: 'grid', gridTemplateColumns: 'repeat(' + Math.max(1, benItems.length) + ',minmax(0,1fr))', gap: w < 480 ? '10px' : 'clamp(14px,2vw,26px)', maxWidth: '1180px', margin: '0 auto' }
     };
 
-    const featProducts = products.filter(p => p.featured).map(p => this.decorate(p));
-    const featured = {
-      products: featProducts, viewAll: nav.goShop, count: featProducts.length,
+    const bloqueDeProductos = (title, lista) => ({
+      title, products: lista, viewAll: nav.goShop, count: lista.length,
       scroll: w < 1024, wrap: w >= 1024,
-      railStyle: { display: 'grid', gridTemplateColumns: 'repeat(' + Math.max(1, featProducts.length) + ',minmax(168px,1fr))', gap: '13px' }
-    };
+      railStyle: { display: 'grid', gridTemplateColumns: 'repeat(' + Math.max(1, lista.length) + ',minmax(168px,1fr))', gap: '13px' }
+    });
+
+    const featProducts = products.filter(p => p.featured).map(p => this.decorate(p));
+    const featured = bloqueDeProductos('PRODUCTOS DESTACADOS', featProducts);
+
+    // Lo ultimo que cargo Camila, en la portada y sin que tenga que acordarse
+    // de marcar nada.
+    //
+    // POR QUE EXISTE ESTE BLOQUE
+    //
+    // La portada mostraba solo los destacados, que son una seleccion corta y
+    // a mano. Camila cargo dieciseis productos y ninguno aparecio ahi, asi que
+    // dio por hecho que no se habian guardado. Paso dos veces. Cuando la misma
+    // confusion vuelve, el que esta mal es el diseno, no la persona.
+    //
+    // DE DONDE SALE EL ORDEN
+    //
+    // Un producto nuevo se guarda con el sort_order siguiente al ultimo, y
+    // editarlo no se lo cambia, asi que el final de la lista son los que
+    // acaban de entrar. Si algun dia se puede reordenar el catalogo a mano,
+    // esto necesita una fecha de verdad y no el orden.
+    const yaEstanArriba = new Set(featProducts.map(p => p.id));
+    const recientes = products.slice().reverse()
+      .filter(p => !yaEstanArriba.has(p.id))   // no repetir en la misma pantalla
+      .slice(0, 8)
+      .map(p => this.decorate(p));
+    const novedades = bloqueDeProductos('RECIÉN LLEGADOS', recientes);
 
     const guarantee = Object.assign({ title: '', text: '', claim: '' }, d.guarantee || {});
 
@@ -754,7 +782,9 @@ class Component extends DCLogic {
       isBrands: s.view === 'brands', isFavs: s.view === 'favs', isHelp: s.view === 'help',
       isProductoPerdido: s.view === 'product' && !!s.productId && !!s.data && !pd,
       hasAnnounce: anns.length > 0, announce, openInstagram, openWhatsapp, specsNote: d.specsNote || '',
-      header, hero, categories, benefits, featured, guarantee, brandStrip,
+      header, hero, categories, benefits, featured, novedades,
+      hayNovedades: recientes.length > 0,
+      guarantee, brandStrip,
       instagram, help, catalog, pd, brands, favs, cart, toast, footer
     }, nav);
   }
