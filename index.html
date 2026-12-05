@@ -39,6 +39,9 @@ input::placeholder{color:#6f5650;letter-spacing:0.12em}
       <span style="margin-top:-14px;font-size:10px;letter-spacing:0.42em;color:#8a6d65">BEAUTY</span>
       <h1 style="margin:18px 0 0;max-width:18ch;font-family:'Cormorant Garamond',serif;font-weight:500;font-size:clamp(30px,5vw,54px);line-height:1.08;color:#4a231f;text-wrap:balance">{{ avisoTitulo }}</h1>
       <p style="margin:0;max-width:46ch;font-size:14px;line-height:1.7;color:#6f5650">{{ avisoTexto }}</p>
+      <sc-if value="{{ avisoTieneEnlace }}">
+        <a href="{{ avisoEnlaceUrl }}" style="margin-top:10px;padding:15px 34px;border-radius:999px;background:#a87a6e;color:#fff;font-size:11px;letter-spacing:0.2em">{{ avisoEnlaceTexto }}</a>
+      </sc-if>
       <sc-if value="{{ avisoTieneWhatsapp }}">
         <a href="{{ avisoWhatsappUrl }}" target="_blank" rel="noopener" style="margin-top:10px;padding:15px 34px;border-radius:999px;background:#a87a6e;color:#fff;font-size:11px;letter-spacing:0.2em">ESCRIBINOS POR WHATSAPP</a>
       </sc-if>
@@ -284,6 +287,12 @@ input::placeholder{color:#6f5650;letter-spacing:0.12em}
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script>
+// La direccion de la tienda de verdad, la que lee la base y el panel escribe.
+// Solo se usa para avisarle a quien cayo en una copia vieja publicada en otro
+// lado adonde tiene que ir. Si algun dia la tienda se muda a un dominio
+// propio, se cambia aca.
+const TIENDA_DE_VERDAD = 'https://lume-beauty.pages.dev';
+
 class Component extends DCLogic {
   state = { data: null, aviso: null, view: 'home', cat: 'all', brand: null, productId: null, query: '', cart: {}, favs: {}, cartOpen: false, menuOpen: false, searchOpen: false, qty: 1, announceIndex: 0, toast: null, helpTopic: null,
     w: typeof window !== 'undefined' ? window.innerWidth : 1440 };
@@ -320,15 +329,39 @@ class Component extends DCLogic {
         message: 'Hubo un problema al traer el catálogo. Volvé a intentarlo en un momento.',
       },
     });
-    // El archivo del repositorio es el respaldo para cuando no hay servidor:
-    // una copia estática, o el archivo abierto a mano. Solo se usa si la API
-    // directamente no existe. Si existe y falla, no caemos acá: un catálogo
-    // viejo mostraría precios que ya no son los que puso Camila, y es peor
-    // vender a un precio equivocado que avisar que la tienda no carga.
-    const respaldo = () => fetch('data/catalog.json?v=' + (window.__DC_BUILD || ''))
-      .then(r => { if (!r.ok) throw new Error('no hay respaldo'); return r.json(); })
-      .then(alLlegar)
-      .catch(() => fallo());
+    // Cuando no hay /api/catalog, lo que hay es una copia suelta de la tienda:
+    // sin base detrás y sin forma de enterarse de nada que Camila cargue.
+    //
+    // Abierta a mano desde el disco es útil: sirve para mirar el diseño. Pero
+    // publicada en internet es una trampa. Paso: quedo una copia vieja en otra
+    // direccion, Camila cargo dieciseis productos, los vio en su panel, abrio
+    // esa direccion y no los vio. La copia no tenia como saberlo y mostraba su
+    // catalogo congelado con cara de tienda al dia — con dos productos que ella
+    // ya habia borrado y precios de hace un mes.
+    //
+    // Asi que desde un servidor no se hace pasar por la tienda: dice lo que es
+    // y manda a la buena. Desde un archivo local sigue mostrando el catalogo,
+    // que es para lo que existe.
+    const enUnServidor = typeof location !== 'undefined' && /^https?:$/.test(location.protocol);
+
+    const copiaVieja = () => this.setState({
+      data: null,
+      aviso: {
+        title: 'Esta dirección quedó vieja',
+        message: 'La tienda se mudó. Esta copia no se actualiza: no tiene los productos ni los precios de hoy. '
+               + 'Entrá a la dirección nueva para ver el catálogo completo.',
+        linkUrl: TIENDA_DE_VERDAD,
+        linkLabel: 'IR A LA TIENDA',
+      },
+    });
+
+    const respaldo = () => {
+      if (enUnServidor) return copiaVieja();
+      return fetch('data/catalog.json?v=' + (window.__DC_BUILD || ''))
+        .then(r => { if (!r.ok) throw new Error('no hay respaldo'); return r.json(); })
+        .then(alLlegar)
+        .catch(() => fallo());
+    };
 
     fetch('/api/catalog', { headers: { Accept: 'application/json' } }).then(r => {
       if (r.status === 404) return respaldo();
@@ -711,6 +744,9 @@ class Component extends DCLogic {
       tiendaVisible: !s.aviso,
       avisoTitulo: (s.aviso || {}).title || '',
       avisoTexto: (s.aviso || {}).message || '',
+      avisoTieneEnlace: !!(s.aviso || {}).linkUrl,
+      avisoEnlaceUrl: (s.aviso || {}).linkUrl || '',
+      avisoEnlaceTexto: (s.aviso || {}).linkLabel || '',
       avisoTieneWhatsapp: !!((s.aviso || {}).whatsapp || {}).url,
       avisoWhatsappUrl: ((s.aviso || {}).whatsapp || {}).url || '',
       vistaPrevia: !!((s.data || {}).maintenance || {}).preview,

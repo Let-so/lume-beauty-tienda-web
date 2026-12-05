@@ -15,7 +15,7 @@ ella solo usa el panel, y eso está explicado en [USAR-EL-PANEL.md](USAR-EL-PANE
 | Proyecto Pages | `lume-beauty` |
 | Base D1 | `lume-beauty` — id `f60c52b8-9b51-4cab-808a-a0c2e88f6f12` |
 | Fotos de productos | KV `lume-fotos` — id `7ba834bfc81d4dfda10e443a364d2097` |
-| Tienda vieja en Render | sigue en pie, sin tocar |
+| Tienda vieja en Render | <https://lume-beauty-tienda-web.onrender.com> — **en pie y desactualizada** |
 
 El dominio propio todavía **no** apunta acá. Hasta que apunte, la dirección
 que usa Camila es la de `pages.dev`.
@@ -163,11 +163,33 @@ Consecuencia práctica: `data/catalog.json` queda congelado en el estado que
 tenía al migrar. No hay que mantenerlo al día ni editarlo a mano. La base es
 la fuente de verdad.
 
-### Mientras tanto, la tienda vieja sigue en pie
+### La tienda vieja sigue en pie, y eso ya hizo daño
 
-El sitio de Render no se toca hasta que la versión nueva esté probada en su
-propia dirección. Recién entonces se cambia el dominio. Si algo sale mal, se
-vuelve a apuntar a Render y listo.
+El sitio de Render no se tocó para poder volver atrás si algo salía mal. El
+costo de dejarlo encendido aparecio el 5 de diciembre de 2026: Camila cargó
+dieciséis productos, los vio en su panel, abrió **esa** dirección y no vio
+ninguno. No podía verlos: Render sirve `data/catalog.json`, que quedó
+congelado en veinte productos y en los precios de la mudanza.
+
+Las dos portadas muestran once productos y se parecen muchisimo, así que a
+simple vista no se distingue cuál es cuál. La señal más rápida: si en la
+portada aparece **Pure Seduction** o **Bio-Collagen Real Deep Mask**, es la
+vieja — los dos están borrados desde hace semanas.
+
+Dos cosas atacan el problema:
+
+1. **La copia avisa.** Desde este commit, si la vitrina no encuentra
+   `/api/catalog` y está servida desde un servidor, no muestra el catálogo
+   viejo: dice que la dirección quedó vieja y manda a la de verdad. Abierta
+   a mano desde el disco sigue funcionando como antes. **Esto recién tiene
+   efecto en Render cuando `main` se actualice**, porque Render publica
+   `main` y `main` todavía tiene el código anterior.
+2. **`render.yaml` ya trae la redirección** de `/*` a la tienda nueva. Si el
+   servicio se creó desde el panel de Render y no desde este blueprint, hay
+   que copiarla a mano en *Redirects/Rewrites*.
+
+Lo definitivo es apagar Render o redirigirlo, y apuntar ahí el enlace de
+Instagram. Mientras haya dos direcciones vivas, esto vuelve a pasar.
 
 ---
 
